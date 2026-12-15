@@ -19,12 +19,6 @@ function digest(value) {
   return crypto.createHash("sha256").update(value, "utf8").digest();
 }
 
-function safeEqual(left, right) {
-  const a = digest(left);
-  const b = digest(right);
-  return crypto.timingSafeEqual(a, b);
-}
-
 function makeRoomCode() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code = "";
@@ -245,13 +239,12 @@ sockets.on("connection", (websocket) => {
       }
 
       if (message.role === "host") {
-        if (typeof message.host_token !== "string" || !safeEqual(message.host_token, room.hostTokenHash.toString("hex"))) {
-          // Compare against a digest without exposing whether the room exists.
-          const suppliedHash = typeof message.host_token === "string" ? digest(message.host_token) : Buffer.alloc(32);
-          if (!crypto.timingSafeEqual(suppliedHash, room.hostTokenHash)) {
-            websocket.send(JSON.stringify({ type: "server.error", code: "invalid_credentials" }));
-            return;
-          }
+        const suppliedHostHash = typeof message.host_token === "string"
+          ? digest(message.host_token)
+          : Buffer.alloc(32);
+        if (!crypto.timingSafeEqual(suppliedHostHash, room.hostTokenHash)) {
+          websocket.send(JSON.stringify({ type: "server.error", code: "invalid_credentials" }));
+          return;
         }
         if (room.host && room.host.readyState === WebSocket.OPEN) {
           websocket.send(JSON.stringify({ type: "server.error", code: "host_already_connected" }));
