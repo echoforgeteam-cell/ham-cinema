@@ -114,7 +114,7 @@ function createRoom(viewerPin) {
 }
 
 const server = http.createServer(async (request, response) => {
-  const pathname = new URL(request.url, "http://localhost").pathname.replace(/\\/+$/, "") || "/";
+  const pathname = request.url.split("?")[0].replace(/\/+$/, "") || "/";
 
   if (request.method === "GET" && (pathname === "/healthz" || pathname === "/")) {
     json(response, 200, {
