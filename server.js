@@ -114,7 +114,9 @@ function createRoom(viewerPin) {
 }
 
 const server = http.createServer(async (request, response) => {
-  if (request.method === "GET" && request.url === "/healthz") {
+  const pathname = new URL(request.url, "http://localhost").pathname.replace(/\\/+$/, "") || "/";
+
+  if (request.method === "GET" && (pathname === "/healthz" || pathname === "/")) {
     json(response, 200, {
       ok: true,
       service: SERVER_NAME,
@@ -124,7 +126,7 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  if (request.method === "POST" && request.url === "/api/rooms") {
+  if (request.method === "POST" && pathname === "/api/rooms") {
     const ip = request.socket.remoteAddress || "unknown";
     if (!allowRoomCreation(ip)) {
       json(response, 429, { error: "rate_limited" });
